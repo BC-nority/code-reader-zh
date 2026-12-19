@@ -1,0 +1,1416 @@
+<!doctype html>
+<!--
+Code Reader ZH (译读)
+
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+This software and the accompanying original project materials are made
+available under the PolyForm Noncommercial License 1.0.0. Its terms are
+incorporated here by reference. The authoritative license URL is
+
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Required Notice: Code Reader ZH (译读) · PolyForm Noncommercial License 1.0.0
+
+Include the license terms or the URL above and the Required Notice when
+sharing copies or modifications. Use outside the permitted purposes
+requires separate permission. Third-party development tools retain their
+own licenses. The terms do not apply to code you open with the reader.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cN8VPsktQRX/30WrcDLEgBqdyjbXV0pnJsKt8ExUytk='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="译读，搭配 Codex 使用的离线中文代码阅读器。直接导入本地项目，授权后跟读保存的改动。三栏对照，悬停查词，熟悉的词保留原文。">
+<meta name="theme-color" content="#fff1db">
+<title>译读 · Code Reader ZH</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#FFF1DB;--paper:#fff6e7;--ink:#211d18;--soft:#605648;--line:#eadbc4;--sky:#255e89;--mint:#14705b;--amber:#855123;--mono:Consolas,"Microsoft YaHei",monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+button,input,textarea{font:inherit;color:inherit;border:1px solid #e3d2b8;border-radius:8px;background:var(--paper);padding:7px 12px;min-width:0}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:hover{background:#f8e6cb;color:#202528;border-color:#cbb799}
+button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--sky);outline-offset:1px}
+[hidden]{display:none!important}
+svg{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{margin:auto}
+header,.flex,.source,footer,.title,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:18px;font-weight:600;letter-spacing:.2px}
+.actions{margin-left:auto;gap:8px}
+#known svg,.green{color:var(--mint)}
+.count{font:600 13px var(--mono);color:var(--soft)}
+.source,footer{justify-content:space-between;color:var(--soft);font-size:13px}
+.source{margin:0 3px 13px}
+.file{font:14px var(--mono);color:#524940}
+.sheet{display:grid;grid-template-columns:36fr 35fr 29fr;border:1px solid #e6d4b9;border-radius:13px;overflow:hidden;background:var(--bg)}
+.pane{--accent:var(--sky);display:grid;grid-row:1/span var(--rows);grid-template-rows:subgrid;min-width:0}
+.pane+.pane{border-left:1px solid #eadac2}
+.mixed{--accent:var(--mint);background:#fff8ea}
+.explain{--accent:var(--amber);background:var(--bg)}
+.title{padding:13px 18px;user-select:none;background:#f7e7cf;border-bottom:1px solid #e8d8bf;gap:10px;flex-wrap:nowrap}
+.mixed .title{background:#e5eddb}
+.explain .title{background:#fae6c8}
+.title b{font:600 13px var(--mono);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:5px;padding:3px 5px}
+.title h2{font-size:15px;letter-spacing:.3px}
+.title small{font-size:12px;color:var(--soft);margin-left:auto}
+.line{padding:9px 12px;display:flex;align-items:center;gap:10px;min-height:34px;min-width:0;border-bottom:1px solid #6b491817;position:relative}
+.line:last-child{border:0}
+.line.hot{background:#c68c2512;box-shadow:inset 2px 0 var(--accent)}
+.line:before{content:attr(data-no);color:#736552;font:12px var(--mono);width:27px;text-align:right;flex:none;user-select:none}
+.line.hot:before{color:var(--accent)}
+.code{font:clamp(14px,1.06vw,19px)/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;color:#353b43;tab-size:2;padding-left:calc(var(--indent)*1.2em)}
+[data-word]{cursor:pointer;border-radius:3px;word-break:keep-all}
+body.dragging #popup{pointer-events:none}
+[data-word]:hover,.match{background:#d7e9fb;box-shadow:0 0 0 1px #9bbedd}
+.kw{color:#6e4694}.fn{color:#895219}.id{color:#215582}.num{color:#9d4229}.op{color:#353945}
+.mixed .id{color:#106954}
+.mixed .kw{color:#704a86}
+.mixed .learned{color:#283341}
+::selection{background:#c3dcf5;color:#132d42}
+::placeholder{color:#756958;opacity:1}
+input[type="search"]{accent-color:#43769d}
+.sheet{box-shadow:0 1px 3px #694d2310}
+#sync.live{color:#196950}
+.explain .line{padding:7px 12px 7px 15px;gap:6px}
+.explain .line:before{display:none}
+.desc{min-width:0;flex:1;color:#3b332a;font-size:clamp(14px,1vw,18px);overflow-wrap:anywhere}
+.desc code{display:block;color:var(--amber);font: .95em/1.45 var(--mono);margin-bottom:2px}
+.desc code span{color:inherit}
+.edge .desc{font-size:13px;color:#635846}
+.mark,.icon{background:none;border:1px solid transparent;color:#816e57;padding:5px}
+.mark{align-self:center}
+.mark[aria-pressed=true]{color:var(--amber)}
+.mark[aria-pressed=true] svg{fill:currentColor}
+footer{margin:14px 3px;gap:8px}
+#popup,dialog{background:var(--paper);border:1px solid #dfc7a5;border-radius:13px;color:var(--ink);box-shadow:0 6px 26px #72512422,0 2px 4px #563a1412}
+#popup{position:fixed;z-index:5;max-width:min(445px,96vw);padding:7px;max-height:min(46vh,380px);overflow:auto;min-width:min(235px,96vw)}
+.translation{display:flex;align-items:center;gap:10px;padding:5px 7px;overflow-wrap:anywhere}
+.translation+.translation{border-top:1px solid var(--line)}
+.translation code,dialog code{font:15px var(--mono);color:var(--sky);overflow-wrap:anywhere}
+.translation strong{font-weight:500;flex:1}
+.tick{width:30px;height:30px;flex:none;background:#e2f2e9;color:var(--mint);border-color:#a7cdbb;border-radius:8px;padding:4px}
+.tick:hover,.tick[aria-pressed=true]{background:var(--mint);color:#ffffff}
+.tick svg{width:19px;height:19px;stroke-width:2.6}
+.muted{color:var(--soft);font-size:13px}
+#popup .muted{padding:3px 7px}
+.phrase{background:#f7ebd3;margin:4px 5px 8px;padding:8px;border-radius:6px;overflow-wrap:anywhere;color:#245040;font:14px/1.65 var(--mono);white-space:pre-wrap}
+dialog{padding:0;width:min(625px,95vw);max-height:88dvh}
+dialog::backdrop{background:#4f3c2836}
+.dialoghead{padding:15px 18px;background:#f9ead1;position:sticky;top:0;z-index:1}
+h2{font-size:17px}
+.end{margin-left:auto}
+#body{padding:18px;overflow-wrap:anywhere}
+#body input,#body textarea{flex:1;width:100%;background:#fffaef}
+#body textarea{display:block;min-height:112px}
+#body .flex{margin:10px 0}
+#body .row{border-top:1px solid #eadcc8;padding:11px 0}
+#body .row input{margin-top:7px}
+#body .list{margin-top:12px}
+#body .list .translation{padding:8px 0}
+#body .translation code{width:45%}
+#msg{position:fixed;bottom:19px;left:50%;transform:translateX(-50%);background:#e4f3ea;color:#16563f;border:1px solid #aad1bd;border-radius:9px;padding:9px 16px;pointer-events:none;z-index:6;width:max-content;max-width:92vw}
+#warning{background:#fff0d8;color:#754615;padding:8px;text-align:center}
+@media(max-width:1150px){.title small{display:none}.line{padding:8px 6px;gap:6px}.line:before{width:23px;font-size:11px}.explain .line{padding:7px}.code{padding-left:calc(var(--indent)*.65em)}.title{padding:11px}.actions{gap:6px}header{gap:10px}.code{font-size:14px}.desc{font-size:13px}}
+@media(max-width:910px){.title{gap:6px}.title h2{font-size:14px}.mixed .line:before{display:none}.explain .line{gap:2px}.code{padding-left:calc(var(--indent)*.4em)}.line{gap:4px}header{margin-bottom:13px}.source{gap:6px}}
+@media(max-width:700px){main{padding:12px 0;width:95%}header{gap:9px}h1{font-size:16px}.actions button{font-size:13px;padding:6px 8px}.sheet{display:block}.pane{display:block}.pane+.pane{border:none}.line{padding:6px 10px;gap:9px}.code{font-size:14px;padding-left:calc(var(--indent)*.6em)}.mixed .line:before{display:block}.title small{display:block}.desc{font-size:14px}.file{font-size:13px}.source,.tip{font-size:12px}#body{padding:10px}.translation{gap:6px}#body .translation code{font-size:13px}.title h2{font-size:15px}.explain .line{padding:8px 14px}.source .flex{gap:6px}}
+@media(min-width:910px) and (max-height:780px){
+ main{padding-top:12px}header{margin-bottom:12px}.source{margin-bottom:9px}
+ .title{padding:9px 14px}.line{padding-block:6px}.explain .line{padding-block:5px}
+}
+
+/* Workspace */
+main{width:100%;max-width:2220px;padding:0}
+header{padding:12px 20px;margin:0;gap:15px;border-bottom:1px solid var(--line);background:var(--bg)}
+.project{padding:6px 10px;gap:8px;background:transparent;font-weight:500}
+.project span{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sync{border:0;background:none;padding:4px;color:var(--soft);font-size:13px}
+#sync:before{content:"";background:var(--amber);width:7px;height:7px;border-radius:50%}
+#sync.live:before{background:var(--mint);box-shadow:0 0 0 4px #19805412}
+.work{display:grid;grid-template-columns:255px minmax(0,1fr);align-items:start}
+#rail{display:flex;flex-direction:column;position:sticky;top:0;height:calc(100dvh - 2px);background:#f9ecd7;border-right:1px solid var(--line);min-width:0;padding:16px 11px 12px}
+#railHead{justify-content:space-between;padding:0 6px 13px}
+#railHead strong{font-size:15px}
+#railHead .count{font:12px "Segoe UI","Microsoft YaHei",sans-serif}
+#railClose{display:none}
+#searchBox{position:relative;display:flex;align-items:center;color:#7f725e}
+#searchBox svg{position:absolute;left:11px;pointer-events:none}
+#query{padding:8px 6px 8px 33px;width:100%;font-size:13px;background:#fff7ea;border:1px solid #e8d6bb}
+#tabs{display:flex;margin:11px 0 10px;padding:3px;gap:3px;border-radius:8px;background:#f2dfc1;border:1px solid #e8d6b9}
+#tabs button{flex:1;font-size:13px;background:none;color:var(--soft);border:none;border-radius:5px;padding:4px 5px}
+#tabs [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 3px #273a481a;color:#283a47}
+#tree{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#c7b79f transparent;padding-right:2px;overscroll-behavior:contain;flex:1}
+#tree button{width:100%;justify-content:flex-start;gap:7px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:transparent;color:#4b4135;border:0;border-radius:6px;padding:8px 9px;line-height:1.45}
+#tree button:hover{background:#f2dfc3;color:#1b2329}
+#tree small{color:#685c4d;font-size:12px;font-weight:400}
+#tree .item{display:block;font-size:13px;padding:7px 9px}
+#tree .item small{display:block;font-family:var(--mono);overflow-wrap:anywhere}
+#tree .item[aria-current=true]{background:#dfeadd;color:#195542;box-shadow:inset 3px 0 #23745d}
+#tree .item[aria-current=true] small{color:#475e73}
+#tree .summary{font-size:12px;color:var(--soft);padding:8px 8px 5px}
+#tree .fileitem{font-family:var(--mono)}
+#scrim{display:none}
+article{min-width:0;padding:0 18px}
+#toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+#toolbar strong{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+#menu,#toolbar button,#symbols{font:13px "Microsoft YaHei",sans-serif;padding:6px 9px}
+#symbols{color:#4d4437;background:var(--paper);border:1px solid #e3d2b8;border-radius:7px;max-width:190px;min-width:0}
+#menu{color:var(--sky);border-color:#dccab1}
+#barActions{margin-left:auto;gap:6px}
+.source{font-size:12px;gap:6px}
+.file{font-size:13px;overflow-wrap:anywhere}
+#lang{color:var(--sky);font:600 13px var(--mono)}
+#range{white-space:nowrap}
+#stamp{font-size:12px}
+#grid{min-width:0}
+.sheet+.sheet{margin-top:8px}
+#grid .line{scroll-margin-top:82px}
+#grid .dest{box-shadow:inset 3px 0 #bb7e24;background:#ffe3aa}
+#grid .code{padding-left:min(16%,calc(var(--indent)*1em));word-break:normal;min-width:0}
+#grid .code [data-word],#grid .desc [data-word]{overflow-wrap:anywhere}
+.line:before{width:29px}
+#grid .line.blank{min-height:11px;padding-block:0}
+#grid .line.blank:before{font-size:10px}
+#grid .desc code{overflow-wrap:anywhere}
+#grid .comment{color:#526e64;white-space:pre-wrap}
+#grid .literal{color:#8e4d26}
+#grid .empty{min-height:290px;display:grid;place-items:center;border:1px dashed #d7bf9b;border-radius:12px;padding:28px}
+#grid .empty div{text-align:center;max-width:470px}
+#grid .empty button{margin-top:15px}
+[disabled]{opacity:.55;cursor:default}
+#body .translation code{min-width:0}
+#body .translation strong{min-width:0}
+#body .srcRow{padding:9px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+#body .srcRow .srcName{flex:1;display:block;text-align:left;background:none;white-space:normal;overflow-wrap:anywhere;border:none}
+#body .srcRow .srcName:hover{background:#f9ead3}
+#body .srcName small{display:block;color:var(--soft)}
+#body .srcName[aria-current=true]{color:var(--mint)}
+#body .paste{font:14px/1.5 var(--mono);height:26vh}
+#body .primary,.primary{color:#ffffff;background:#186652;font-weight:600;border-color:transparent}
+#body .feedback{color:var(--amber);margin:8px 0}
+#body .statusFiles{max-height:40vh;overflow:auto}
+#body .statusFiles button{font-family:var(--mono);font-size:13px;background:none;border:none;display:block;white-space:normal;overflow-wrap:anywhere;text-align:left}
+body.hideRail .work{grid-template-columns:1fr}
+body.hideRail #rail{display:none}
+#sourceTitle{min-width:0}
+@media(min-width:1161px){
+ #rail{height:calc(100dvh - 68px);top:68px}
+ header{position:sticky;top:0;z-index:4}
+ .code{font-size:clamp(14px,1.045vw,18px)}
+ .line{gap:8px;padding-inline:8px}
+ .desc{font-size:clamp(13px,.98vw,17px)}
+}
+@media(max-width:1160px){
+ .work{display:block}
+ #rail,body.hideRail #rail{display:none}
+ body.drawer #rail{position:fixed;display:flex;top:0;left:0;z-index:11;width:min(345px,94vw);height:100dvh;padding:14px;box-shadow:5px 0 35px #263b4929}
+ body.drawer #scrim{display:block;position:fixed;inset:0;z-index:10;background:#513e2833}
+ body.drawer{overflow:hidden}
+ #railClose{display:inline-flex}
+ #toolbar{margin-top:12px}
+ article{padding:0 12px}
+ #grid .line:before{width:22px}
+ #grid .code{padding-left:min(12%,calc(var(--indent)*.55em))}
+ #toolbar strong{font-size:16px}
+ header{padding:11px 12px;gap:10px}
+}
+@media(max-width:850px){
+ #symbols{max-width:130px}
+ #stamp{display:none}
+ #toolbar{gap:7px}
+ #toolbar strong{font-size:15px}
+ #sync{font-size:12px}
+ .project span{max-width:105px}
+ .project{padding:5px 7px;font-size:13px}
+ #known,#saved{padding:6px 8px;font-size:13px}
+ .source{margin-bottom:9px}
+}
+@media(max-width:700px){
+ #sourceTitle{order:3;width:100%}
+ #sourceTitle .project span{max-width:55vw}
+ .onlyWide{display:none}
+ #toolbar strong{font-size:14px}
+ #barActions{max-width:100%}
+ #grid .title small{display:none}
+ .title{position:sticky;top:0;z-index:1}
+ #grid .line:before{width:27px}
+ #grid .title{padding:8px 10px}
+ .project{padding:5px 8px}
+ #symbols{max-width:130px}
+ .source .flex{gap:6px}
+ .actions{margin-left:auto}
+ #body .translation code{width:38%}
+ header{gap:8px}
+}
+.sheet{overflow:clip}
+.title{position:sticky;top:68px;z-index:1}
+#grid .line{scroll-margin-top:131px}
+@media(min-width:911px) and (max-height:780px){
+ #toolbar{margin:8px 0 5px}
+ .source{margin-bottom:6px}
+ #grid .line:not(.blank){padding-block:4px}
+}
+@media(max-width:1160px){
+ #toolbar{position:sticky;top:0;margin:0 -2px;padding:9px 2px;background:var(--bg);z-index:3}
+ .title{top:50px}
+ #grid .line{scroll-margin-top:106px}
+}
+@media(max-width:700px){.title{position:static}#grid .line{scroll-margin-top:110px}}
+
+/* File navigation and compact reading modes. */
+.identity,.railfoot{display:flex;align-items:center;gap:10px}
+.identity{min-width:219px}
+.identity h1{font-size:20px;line-height:1.22;letter-spacing:2px}
+.identity small{display:block;font-size:11px;letter-spacing:.3px;font-weight:500;color:var(--soft);margin-top:2px}
+.logo{width:39px;height:39px}
+header{min-height:68px;background:#fff4e1}
+header button{min-height:36px}
+header .icon svg{width:20px;height:20px}
+.actions button:not(.primary),#menu,#copyCode{border-color:transparent;background:none}
+.actions button:not(.primary):hover,#menu:hover,#copyCode:hover{background:#f2e0c3}
+#open{padding-inline:16px}
+#open:hover,#body .primary:hover{background:#104d3d}
+#toolbar{margin:20px 0 8px}
+#toolbar strong{font-size:21px;color:#332b22}
+#menu{padding-left:5px}
+#menu svg{width:18px;height:18px}
+#menu span{display:none}
+#rail{padding:22px 14px 12px}
+#railHead{padding-left:2px}
+#railHead .count{font:13px system-ui,sans-serif}
+#tree .fileitem{display:flex;font:14px system-ui,sans-serif;gap:10px;align-items:center;margin:4px 0;padding:11px}
+#tree .fileitem small{font-size:12px;margin-top:3px;color:var(--soft)}
+#tree .fileitem b{min-width:32px;font:600 12px/32px var(--mono);border-radius:7px;border:1px solid #e8ced0;background:#fff0ed;color:#903b48;text-align:center}
+#tree .fileitem .js{background:#ffe6aa;color:#76520c;border-color:#edd491}
+#tree .fileitem .py{background:#e1edfb;color:#21547b;border-color:#c9deef}
+#tree .fileitem .cs{background:#ece4f7;color:#634493;border-color:#ddcfee}
+#tree .fileitem span{min-width:0}
+.railfoot{font-size:12px;border-top:1px solid var(--line);color:#655944;padding:14px 3px 2px;gap:6px}
+.railfoot span{margin-left:auto;font:12px var(--mono)}
+.railfoot svg{color:var(--mint)}
+#barActions button{font-size:13px;color:#504534}
+.source{margin:0 3px 17px}
+.source .flex{min-width:0}
+.source .file{font-size:13px}
+#grid .title small{display:none}
+#grid .title{padding:13px 16px}
+.title h2{font-size:15px;font-weight:600}
+.title b{border:0;padding:0;font-size:14px}
+#grid .line:not(.blank){padding-block:10px}
+.mixed .line:before,.explain .line:before{display:none}
+#grid .mixed .line{padding-left:16px}
+#grid .original .line:before{font-size:12px;color:#806f55;min-width:2em;width:auto}
+#grid .code{font-size:clamp(14px,1.02vw,17px);line-height:1.7}
+#grid .desc{font-size:clamp(13px,1vw,16px);line-height:1.65}
+#grid .desc code{font-weight:500}
+#grid .original .code{padding-left:min(16%,calc(var(--indent)*2ch))}
+#grid .mixed .code{padding-left:min(12%,calc(var(--indent)*1.7ch))}
+#body .preference{display:flex;gap:8px;align-items:flex-start;margin-top:14px}
+#body .preference input{width:16px;height:16px;flex:none;accent-color:#186652}
+#body summary{cursor:pointer;font-size:13px;color:var(--sky)}
+#body h3{font-size:14px;margin:20px 0 5px}
+#body p{margin:6px 0 12px}
+#body .paste{padding:12px;resize:vertical}
+#body .srcRow .srcName{white-space:normal}
+#body .srcRow .srcName[aria-current=true]{background:#f2ebcd}
+#body .feedback:empty{display:none}
+#body [data-locate]{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#body .srcRow .srcName{min-width:0}
+#tree .item[data-line]{display:block}
+#tree .item[data-line] small{display:block}
+footer>span{min-width:0;overflow-wrap:anywhere}
+footer{justify-content:flex-start}
+#updated{margin-left:auto}
+#license{color:var(--soft);background:none;border:0;font-size:12px;padding:0 0 0 8px;border-left:1px solid #dbc8ab;border-radius:0}
+#license:hover,#body a{color:#146451;text-decoration:underline}
+#body .fileHelp{font-size:12px;color:var(--soft)}
+#body .list .translation strong{min-width:0}
+#pager{justify-content:center;margin-top:18px}
+#pager span{font:13px var(--mono)}
+#modes{display:none}
+@media(min-width:1161px){
+ article{padding:0 24px}
+ #toolbar{margin:23px 0 8px}
+ #toolbar strong{font-size:22px}
+ #grid .line:not(.blank){min-height:45px}
+}
+@media(max-width:1160px){
+ .identity{min-width:0}
+ .identity small{display:none}
+ .logo{width:34px;height:34px}
+ #toolbar{margin:4px 0}
+ #toolbar strong{font-size:18px}
+ #grid .title{padding:12px}
+ #grid .line:not(.blank){padding-block:8px}
+ #grid .mixed .line{padding-left:10px}
+ #menu span{display:inline}
+ .actions{gap:3px}
+ #open{padding:6px 10px}
+}
+@media(max-width:900px){
+ #copyCode span{display:none}
+ #sourceTitle{gap:3px}
+ #sourceTitle .project{gap:5px}
+ .actions{gap:0}
+ .identity{gap:6px}
+ #toolbar{gap:6px}
+}
+@media(max-width:700px){
+ header{gap:5px;padding:10px}
+ header button{min-height:34px}
+ .identity h1{font-size:17px}
+ .identity .logo{width:29px;height:29px}
+ #sourceTitle{justify-content:space-between;margin-top:3px}
+ #sourceTitle .project{padding:4px 6px}
+ .project span{max-width:55vw}
+ #open{font-size:12px;gap:2px;padding:5px 8px}
+ #known,#saved{padding:5px;gap:4px;font-size:12px}
+ #help{display:none}
+ #symbols{max-width:110px}
+ #menu span{display:none}
+ #toolbar{margin:0;flex-wrap:nowrap;min-height:48px;gap:4px}
+ #toolbar strong{font-size:16px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;min-width:0}
+ #barActions{flex-wrap:nowrap;flex:none;gap:3px}
+ .source{margin:0 2px 8px}
+ #grid .title{display:none}
+ #grid .pane{border:none}
+ #grid[data-mode="original"] .pane:not(.original),#grid[data-mode="mixed"] .pane:not(.mixed),#grid[data-mode="explain"] .pane:not(.explain){display:none}
+ #grid .line:before,.mixed .line:before,.explain .line:before{display:block}
+ #grid .line:before{font-size:12px;width:26px}
+ #modes{display:flex;position:sticky;top:49px;z-index:2;background:var(--bg);padding:3px 0 8px;gap:5px}
+ #modes button{flex:1;font-size:13px}
+ #modes button[aria-pressed=true]{background:#e0eee1;color:#125641;border-color:#9fbeaf;font-weight:600}
+ .railfoot{margin-top:8px}
+ #grid .code,#grid .desc{font-size:14px}
+}
+@media(max-width:380px){
+ #known svg,#saved svg{display:none}
+ #symbols{max-width:90px}
+}
+</style>
+</head>
+<body>
+<noscript>请启用 JavaScript 后打开阅读器。导入的代码仅作为文本显示。</noscript>
+<div id="warning" role="alert" hidden>浏览器无法保存当前记录。关闭前请复制清单或导出词表。</div>
+<main>
+  <header>
+    <div class="identity">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" stroke="none" fill="#186652"/><path d="M6 10q8-2 14 3 6-5 14-3v20q-7-2-14 2-7-4-14-2zM20 13v19M14 16l-4 4 4 4m12-8 4 4-4 4" stroke="#fff6e6" stroke-width="1.9"/></svg>
+      <h1>译读<small>Code Reader ZH</small></h1>
+    </div>
+    <div class="flex" id="sourceTitle">
+      <button class="project" id="switch" title="切换或管理源码"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3z"/></svg><span id="projectName">示例代码</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="sync" title="查看来源与同步状态">正在打开</button>
+    </div>
+    <div class="actions">
+      <button id="known"></button>
+      <button id="saved"></button>
+      <button id="help" class="icon" aria-label="使用帮助" title="使用帮助"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg></button>
+      <button class="primary" id="open"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>打开代码</button>
+    </div>
+  </header>
+  <div class="work">
+    <div id="scrim"></div>
+    <aside id="rail" aria-label="代码目录">
+      <div id="railHead" class="flex"><strong>代码目录</strong><span class="count" id="scope"></span><button class="icon end" id="railClose" aria-label="关闭目录">✕</button></div>
+      <label id="searchBox"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="query" autocomplete="off" placeholder="搜索文件、函数或代码" aria-label="搜索全部代码"></label>
+      <div id="tabs"></div>
+      <div id="tree"></div>
+      <div class="railfoot"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6q-1 6-8 9-7-3-8-9V6zM9 12l2 2 4-4"/></svg>仅在本机处理<span>v0.1.0</span></div>
+    </aside>
+    <article>
+      <div id="toolbar">
+        <button id="menu" title="展开或收起目录" aria-label="展开或收起目录"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>目录</span></button>
+        <strong id="topic"></strong>
+        <div id="barActions" class="flex">
+          <select id="symbols" aria-label="跳到函数"></select>
+          <button id="whole">查看全文</button>
+          <button id="copyCode" title="复制当前文件或函数的原文" aria-label="复制原文"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 5V3H3v12h2"/></svg><span>复制原文</span></button>
+        </div>
+      </div>
+      <div class="source"><div class="flex"><span id="lang"></span><span id="file" class="file"></span><span id="range"></span></div><span id="stamp"></span></div>
+      <div id="modes" role="group" aria-label="切换阅读栏">
+        <button data-mode="original" aria-pressed="true">原始代码</button>
+        <button data-mode="mixed" aria-pressed="false">中文代码</button>
+        <button data-mode="explain" aria-pressed="false">逐行解释</button>
+      </div>
+      <div id="grid" data-mode="original"></div>
+      <div id="pager" class="flex" hidden><button id="prevPage">上一页</button><span id="pageNo"></span><button id="nextPage">下一页</button></div>
+      <footer><span id="foot"></span><span id="updated"></span><button id="license">非商业许可</button></footer>
+    </article>
+  </div>
+</main>
+<aside id="popup" hidden aria-label="划词翻译" aria-live="polite"></aside>
+<dialog aria-labelledby="dialogTitle">
+  <div class="flex dialoghead"><h2 id="dialogTitle"></h2><button class="icon end" id="close" aria-label="关闭">✕</button></div>
+  <div id="body"></div>
+</dialog>
+<div role="status" id="msg" hidden></div>
+<input type="file" id="localFiles" multiple hidden>
+<input type="file" id="localFolder" webkitdirectory multiple hidden>
+<script>
+(()=>{
+'use strict';
+// Local source ingestion. Files are text only. No module loader or remote requests.
+function newId(){return globalThis.crypto?.randomUUID?.()||('src'+Date.now()+Math.random())}
+const types={cs:'C#',js:'JavaScript',mjs:'JavaScript',cjs:'JavaScript',ts:'TypeScript',tsx:'TSX',jsx:'JSX',py:'Python',go:'Go',rs:'Rust',java:'Java',kt:'Kotlin',swift:'Swift',cpp:'C++',cc:'C++',c:'C',h:'C/C++',hpp:'C++',lua:'Lua',gd:'GDScript',rb:'Ruby',php:'PHP',shader:'Shader',hlsl:'HLSL',compute:'Compute',cginc:'CG',html:'HTML',css:'CSS',vue:'Vue',sql:'SQL',ps1:'PowerShell',sh:'Shell',txt:'文本'};
+const ext=name=>name.split('.').pop().toLowerCase();
+const ignored=new Set(['node_modules','library','builds','obj','bin','temp','logs','dist','build','out','coverage','__pycache__','venv','vendor','target']);
+function included(path){return Object.hasOwn(types,ext(path))&&!path.split('/').some(n=>n.startsWith('.')||ignored.has(n.toLowerCase()))}
+function customFile(path,text,stamp){
+ text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ if(text.includes('\x00'))throw Error('请使用 UTF-8 源码文件。');
+ if(text.length>4194304||new TextEncoder().encode(text).length>4194304)throw Error('单文件不能超过 4 MB。');
+ const lang=Object.hasOwn(types,ext(path))?types[ext(path)]:'文本',members=[],lines=text.split('\n');
+ if(lines.length>60000||lines.some(line=>line.length>12000))throw Error('文件太长或包含超长行，请分段导入或先格式化代码。');
+ const end=lines.at(-1)===''?lines.length-1:lines.length;
+ for(let i=0;i<lines.length;i++){
+   const s=lines[i].trim();
+   if(s.length>1200)continue;
+   const match=s.match(/^(?:export\s+|default\s+|async\s+|static\s+)*(?:function|def|func|fn)\s+([\w$]+)\s*\(/)||
+     s.match(/^(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>/)||
+     s.match(/^(?:(?:public|internal|private|protected|virtual|override|sealed|static|async|extern|abstract|final)\s+)*[\w<>,.?[\]]+\s+(\w+)\s*\([^;]*\)\s*(?:\{|=>|$)/);
+   if(!match||/^(if|else|while|for|do|return|switch|throw|new)\b/.test(s))continue;
+   members.push({a:i+1,b:end,name:match[1],kind:'method',owner:''})
+ }
+ for(let i=0;i<members.length;i++){
+   const m=members[i];m.b=(members[i+1]?.a||end+1)-1;
+   while(m.b>m.a&&!lines[m.b-1].trim())m.b--;
+   if(['Python','GDScript'].includes(lang)){
+     const indent=lines[m.a-1].search(/\S/);
+     for(let j=m.a;j<m.b;j++){
+       if(lines[j].trim()&&lines[j].search(/\S/)<=indent){m.b=j;break}
+     }
+     while(m.b>m.a&&!lines[m.b-1].trim())m.b--;
+     continue;
+   }
+   let depth=0,seen=false;
+   for(let n=m.a;n<=m.b;n++){
+    const s=lines[n-1].replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*/g,'');
+    depth+=(s.match(/{/g)||[]).length-(s.match(/}/g)||[]).length;
+    if(s.includes('{'))seen=true;
+    if((seen&&depth<=0)||(!seen&&s.trim().endsWith(';'))){m.b=n;break}
+   }
+ }
+ return {path,text,lang,stamp,members}
+}
+async function readFiles(entries,old){
+ if(entries.length>1200)throw Error('文件过多，请选取不超过 1,200 个文件的目录。');
+ const files=[],seen=new Set(),prev=new Map((old?.files||[]).map(f=>[f.path,f]));
+ let total=0;
+ for(const [name,file] of entries){
+   if(seen.has(name))throw Error('所选文件重名，请改为选择文件夹。');
+   seen.add(name);total+=file.size;
+   if(total>32*1024*1024||file.size>4*1024*1024)throw Error('本次未切换。请选择更小的源码目录（单文件 4 MB，合计 32 MB）。');
+   const original=prev.get(name);
+   if(original&&original.stamp===file.lastModified&&original.size===file.size)files.push(original);
+   else files.push({...customFile(name,await file.text(),file.lastModified),size:file.size})
+ }
+ files.sort((a,b)=>a.path.localeCompare(b.path));
+ if(old&&files.length===old.files.length&&files.every((f,i)=>old.files[i]===f))return old;
+ return {rev:newId(),published:Date.now(),files}
+}
+async function fromHandles(handles,old){
+ const entries=[];
+ async function collect(handle,name,folder){
+  if(handle.kind==='file'){
+    if(!folder||included(name)){
+      if(entries.length>=1200)throw Error('文件过多，请缩小目录范围。');
+      entries.push([name,await handle.getFile()]);
+    }
+    return
+  }
+  for await(const child of handle.values()){
+    if(child.name.startsWith('.')||ignored.has(child.name.toLowerCase()))continue;
+    await collect(child,name+'/'+child.name,true)
+  }
+ }
+ for(const h of handles)await collect(h,h.name,false);
+ return readFiles(entries,old)
+}
+
+function buildLibrary(data,translate){
+  const pages=Object.create(null),files=[],methods=[];
+  for(const src of data.files){
+    const lines=src.text.split('\n');
+    if(lines.length>1&&!lines.at(-1))lines.pop();
+    const file=src.path.split('/').pop();
+    const f={...src,lines,file,at:new Map()};
+    files.push(f);
+    const full={id:'f:'+src.path,g:0,name:src.label||file,src:f,start:1,end:lines.length,lines};
+    pages[full.id]=f.full=full;
+    const used=new Set();
+    for(const m of src.members){
+      if(m.kind!=='method')continue;
+      f.at.set(m.a,m);
+      const base='m:'+src.path+'#'+m.name;
+      let id=base,n=1;
+      while(used.has(id))id=base+'@'+(++n);
+      used.add(id);
+      const page={id,g:1,name:translate(m.name)||m.name,file,src:f,member:m,
+        start:m.a,end:m.b,lines:lines.slice(m.a-1,m.b)};
+      pages[id]=page;
+      methods.push(page);
+    }
+  }
+  return {files,pages,methods,groups:['文件','函数']}
+}
+
+if(typeof module!=='undefined')module.exports={customFile,buildLibrary,included,readFiles};
+
+// Rule-based reading hints. Unknown identifiers and quoted text remain unchanged.
+function language(){
+  const words=Object.create(null),parts=Object.create(null),methods=new Set();
+  function load(target,text){
+    for(const pair of text.trim().split(/\s+/)){
+      const i=pair.indexOf(':');
+      target[pair.slice(0,i)]=pair.slice(i+1);
+    }
+  }
+  load(parts,` 
+  item:物品 count:数量 name:名称 index:索引 value:值 id:编号 key:键 type:类型 result:结果 total:总额 sum:总和 amount:金额 currency:货币
+  shipping:运送 shippingfee:运费 fee:费用 cost:成本 price:价格 pay:支付 paid:已支付 order:订单 cart:购物车 goods:商品 product:商品
+  discount:折扣 rate:比率 tax:税额 limit:上限 min:最小值 max:最大值 low:低 high:高 level:等级 size:大小 length:长度 width:宽度 height:高度
+  get:获取 read:读取 write:写入 set:设置 add:添加 remove:移除 delete:删除 create:创建 update:更新 put:放入 fetch:获取 format:格式化
+  move:移动 copy:复制 send:发送 receive:接收 post:提交 input:输入 output:输出 open:打开 close:关闭 save:保存 load:加载 run:运行
+  calc:计算 calculate:计算 compute:计算 convert:转换 build:构建 generate:生成 make:生成 change:更改 show:显示 hide:隐藏 render:渲染
+  check:检查 validate:验证 parse:解析 find:查找 search:搜索 replace:替换 clear:清空 reset:重置 init:初始化 fill:填充 draw:绘制
+  start:开始 stop:停止 end:结束 begin:起始 next:下一个 last:最后一个 prev:上一个 previous:上一个 current:当前 old:旧 new:新
+  is:是否为 has:有 can:可以 should:应该 with:含 without:不含 empty:空 valid:有效 visible:可见 active:活跃 enabled:启用 selected:已选
+  user:用户 users:用户列表 member:会员 customer:顾客 account:账户 profile:资料 email:邮箱 username:用户名 password:密码 login:登录
+  admin:管理员 role:角色 student:学生 teacher:老师 age:年龄 first:首个 full:完整 other:其他 city:城市 address:地址 info:信息
+  game:游戏 player:玩家 score:分数 scores:分数列表 point:点 points:积分 bonus:奖励 reward:奖励 win:胜利 life:生命 health:生命值
+  damage:伤害 power:力量 speed:速度 position:位置 direction:方向 target:目标 distance:距离 angle:角度 color:颜色 red:红 green:绿 blue:蓝
+  time:时间 date:日期 year:年 month:月 day:日 hour:小时 minute:分钟 second:秒 seconds:秒 now:现在 timer:计时器 delay:延时
+  list:列表 array:数组 dict:字典 map:映射 data:数据 node:节点 tree:树 file:文件 files:文件列表 path:路径 folder:文件夹 line:行
+  row:行 column:列 table:表 page:页面 pageindex:页码 offset:偏移量 range:范围 step:步长 left:左 right:右 head:头部 tail:尾部
+  string:字符串 text:文本 number:数字 numbers:数字列表 word:单词 words:词表 title:标题 label:标签 content:内容 message:消息 msg:消息
+  status:状态 state:状态 response:响应 request:请求 error:错误 success:成功 code:代码 url:网址 link:链接 api:接口 config:配置
+  handle:处理 click:点击 event:事件 button:按钮 form:表单 option:选项 options:选项集 image:图片 screen:屏幕 view:视图
+  random:随机 test:测试 main:主程序 example:示例 hello:你好 world:世界 class:类 function:函数 method:方法 argument:参数
+  base:基础 default:默认 free:免费 final:最终 totalprice:总价 quantity:数量 subtotal:小计 unit:单价 extra:额外 remaining:剩余
+  source:来源 dest:目标 filter:筛选 sort:排序 append:追加 split:拆分 join:合并 from:从 by:按 to:到 for:用于 at:位置 on:响应
+  `);
+  load(words,`
+  internal:内部 int:整数 bool:布尔值 if:如果 return:返回 true:真 false:假 null:空值 public:公开 private:私有 protected:受保护 sealed:不可继承 partial:分部 static:静态 const:常量 readonly:只读 var:自动推断 void:无返回值 float:浮点数 double:双精度数 string:字符串 char:字符 decimal:十进制数 long:长整数 uint:无符号整数 byte:字节 short:短整数 using:引用 namespace:命名空间 class:类 enum:枚举 struct:结构体 interface:接口 new:新建 this:自身 base:基类 in:在 out:输出 ref:引用参数 for:循环 foreach:逐个遍历 while:当 do:执行 else:否则 switch:按值分支 case:分支 default:默认 break:跳出 continue:继续下一轮 is:是 as:转为 and:且 or:或 not:非 throw:抛出 try:尝试 catch:捕获 finally:最终执行 checked:检查溢出 override:重写 virtual:可重写 abstract:抽象 event:事件 get:读取 set:设置 yield:挂起 async:异步 await:等待 delegate:委托 nameof:名称 typeof:类型 params:可变参数 object:对象 import:导入 export:导出 function:函数 let:变量 def:定义函数 elif:否则如果 pass:跳过 None:空值 True:真 False:假 console:控制台 print:打印 log:输出 void:无返回值
+!=:不等于 ==:等于 >:大于 <:小于 >=:大于等于 <=:小于等于 &&:并且 ||:或者 !:取反 =:赋值为 =>:映射到 ++:增加一 --:减少一 +=:加上并保存 -=:减去并保存 *=:乘以并保存 /=:除以并保存 +:加上 -:减去 *:乘以 /:除以 %:求余 ??:为空时取 ?.:非空时访问 <<:左移 >>:右移 &:按位与 |:按位或
+  ===:严格等于 !==:严格不等于 **:乘方 //:整除 %=:求余并保存 **=:乘方并保存 //=:整除并保存 typeof:获取类型 undefined:未定义
+  from:从 of:取自 assert:断言 except:捕获异常 raise:抛出异常 lambda:匿名函数 global:全局变量 with:使用 del:删除 range:生成范围
+  len:取长度 str:字符串 list:列表 dict:字典 enumerate:枚举序号 zip:配对 map:映射 filter:筛选 sum:求和 abs:绝对值 round:四舍五入
+  min:取较小值 max:取较大值 sorted:排序 reversed:反转 input:输入 append:追加 push:追加 pop:弹出 reduce:归约 find:查找
+  includes:包含 indexOf:查找位置 join:连接 slice:截取 split:拆分 trim:去除首尾空白 replace:替换 keys:键集合 values:值集合
+  Math:数学工具 Array:数组 Object:对象 String:字符串 Number:数值 Boolean:布尔值 Date:日期 JSON:JSON数据 List:列表 Dictionary:字典
+  Min:取较小值 Max:取较大值 Add:添加 Remove:移除 Count:数量 Length:长度 Console:控制台 WriteLine:输出一行 Math.min:取较小值 Math.max:取较大值
+  Math.floor:向下取整 Math.ceil:向上取整 Math.round:四舍五入 Math.Min:取较小值 Math.Max:取较大值 Console.WriteLine:输出一行 console.log:输出
+  `);
+  const keyword=/^(?:internal|int|bool|if|return|true|false|null|public|private|protected|sealed|partial|static|const|readonly|var|void|float|double|string|char|decimal|long|uint|byte|short|using|namespace|class|enum|struct|interface|new|this|base|in|out|ref|for|foreach|while|do|else|switch|case|default|break|continue|is|as|and|or|not|throw|try|catch|finally|override|virtual|abstract|event|get|set|yield|async|await|delegate|import|export|function|let|def|from|True|False|None|elif|pass|lambda|with|raise|except)$/;
+  const common=/\$?@?"(?:""|\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|(?:0x[\da-fA-F]+|(?:\d*\.)?\d+(?:[eE][+-]?\d+)?)[fFdDuUlL]*|[a-zA-Z_$][\w$]*|!==|===|\*\*=|\*\*|!=|=>|&&|\|\||[-+*\/%&|=<>]=|\+\+|--|<<|>>|\?\?|\?\.|\s+|./gu;
+  const slash=new RegExp(String.raw`\/\/.*|\/\*.*?(?:\*\/|$)|`+common.source,'gu');
+  const hash=new RegExp(String.raw`#.*|\/\/=?|`+common.source,'gu');
+  const python=lang=>['Python','GDScript'].includes(lang);
+  function translate(w){
+    if(Object.hasOwn(words,w))return words[w];
+    if(!/^[a-zA-Z_]\w*$/.test(w)||w.length<2||w.length>160)return w;
+    const tokens=w.match(/[A-Z]+(?=[A-Z][a-z]|\d|_|$)|[A-Z]?[a-z]+|[A-Z]+|\d+/g)||[];
+    const value=parts[w.toLowerCase()]||tokens.map(t=>parts[t.toLowerCase()]||t).join('');
+    if(value&&value!==tokens.join(''))words[w]=value;
+    return words[w]||w;
+  }
+  function split(s,lang){
+    const list=s.match(python(lang)?hash:slash)||[],result=[];
+    for(let i=0;i<list.length;i++){
+      let w=list[i];
+      if(list[i+1]==='.'&&Object.hasOwn(words,w+'.'+list[i+2])){
+        w+='.'+list[i+2];
+        i+=2;
+      }
+      result.push(w);
+    }
+    return result;
+  }
+  function index(files){
+    for(const f of files){
+      for(const m of f.members)methods.add(m.name);
+      for(const m of f.text.matchAll(/[A-Za-z_]\w*/g))translate(m[0]);
+    }
+  }
+  function kind(w){
+    if(keyword.test(w))return 'kw';
+    if(methods.has(w)||w.includes('.')||/^(Get|Set|Add|Create|Update|Find)/.test(w))return 'fn';
+    return /^\w/.test(w)?'id':'op';
+  }
+  function describe(f,no){
+    const s=f.lines[no-1].trim(),m=f.at.get(no);
+    const zh=text=>split(text,f.lang).map(translate).join('').replace(/\s+/g,' ').trim();
+    if(f.notes?.[no])return f.notes[no];
+    if(!s)return ['',''];
+    if(s==='{'||s==='}')return ['',s==='{'?'开始这段逻辑':'这段逻辑结束'];
+    if(s.startsWith('//')||python(f.lang)&&s.startsWith('#'))return ['','注释 · '+s.replace(/^(?:\/\/|#)\s*/,'')];
+    if(s.length>800)return ['','长行，请参照原文。'];
+    if(m)return [m.name,'定义函数「'+translate(m.name)+'」。'];
+    let r;
+    if((r=s.match(/^(using|import)\s+([^;]+)/)))return [r[1],'引入 '+r[2]+' 中的功能。'];
+    if((r=s.match(/^(?:\w+\s+)*(class|struct|enum|namespace|interface)\s+(\w+)/)))return [r[2],'定义'+translate(r[1])+'「'+translate(r[2])+'」。'];
+    if((r=s.match(/^return(?:\s+(.+?))?;?$/)))return ['return',r[1]?'返回 '+zh(r[1])+'。':'结束当前函数。'];
+    if((r=s.match(/^(if|elif|while)\s*(?:\((.+)\)\s*\{?|(.+):)$/)))return [r[1],translate(r[1])+' '+zh(r[2]||r[3])+'，执行下方代码。'];
+    if((r=s.match(/^for\s+(\w+)\s+in\s+(.+):$/)))return ['for','依次取出 '+zh(r[2])+' 中的元素，记作 '+translate(r[1])+'。'];
+    if(/^}?\s*else\s*[:{]?$/.test(s))return ['else','前面的条件不成立时，执行下方代码。'];
+    if((r=s.match(/^([\w.[\]]+)\s*(\+=|-=|\*=|\/=)\s*(.+?);?$/)))return [r[1],zh(r[1])+({'+=':'增加 ','-=':'减少 ','*=':'乘以 ','/=':'除以 '})[r[2]]+zh(r[3])+'。'];
+    if((r=s.match(/^([\w.[\]]+)(\+\+|--);?$/)))return [r[1],zh(r[1])+(r[2]==='++'?'增加 1。':'减少 1。')];
+    if((r=s.match(/^(?:(?:const|var|let|int|float|double|string|bool)\s+)?([\w.[\]]+)\s*=(?!=|>)\s*(.+?);?$/)))return [r[1],'把 '+zh(r[2])+' 赋给 '+zh(r[1])+'。'];
+    if((r=s.match(/^([\w.]+)\((.*)\);?$/)))return [r[1],'调用 '+zh(r[1])+(r[2]?'，传入 '+zh(r[2]):'')+'。'];
+    const first=split(s,f.lang).find(w=>Object.hasOwn(words,w));
+    return [first||'',zh(s)];
+  }
+  return {words,split,translate,describe,index,kind};
+}
+if(typeof module!=='undefined')module.exports=language;
+
+// Self-contained examples. Notes here apply only to this bundled source.
+function demoSource(){
+  const sample=(file,label,lines,notes)=>({
+    ...customFile(file,lines.join('\n'),0),label,notes
+  });
+  const files=[
+    sample('shipping.js','计算运费',[
+      'function shippingFee(total, isMember) {',
+      '  if (total >= 99) {',
+      '    return 0;',
+      '  }',
+      '',
+      '  const fee = 8;',
+      '  if (isMember) {',
+      '    return fee / 2;',
+      '  }',
+      '  return fee;',
+      '}'
+    ],{
+      1:['shippingFee','根据订单总额和会员身份计算运费。'],
+      2:['total >= 99','订单满 99 元时，进入免运费分支。'],
+      3:['return 0','运费为 0 元，后面的代码不再执行。'],
+      4:['','免运费判断结束'],
+      6:['fee','未满 99 元，基础运费为 8 元。'],
+      7:['isMember','检查顾客是否是会员。'],
+      8:['fee / 2','会员运费减半，只需 4 元。'],
+      9:['','会员判断结束'],
+      10:['return fee','其他顾客支付 8 元运费。'],
+      11:['','函数结束']
+    }),
+    sample('discount.py','计算折扣',[
+      'def get_discount(price):',
+      '    if price < 50:',
+      '        return 0',
+      '    return price // 10',
+      '',
+      'print(get_discount(85))'
+    ],{
+      1:['get_discount','根据价格计算能减免多少元。'],
+      2:['price < 50','判断价格是否低于 50 元。'],
+      3:['return 0','未达到门槛，不减免。'],
+      4:['//','价格除以 10 后向下取整，得到减免金额。'],
+      6:['print','输入 85 元，输出减免金额 8。']
+    }),
+    sample('Points.cs','累计积分',[
+      'public class Points',
+      '{',
+      '    public int AddPoints(int score)',
+      '    {',
+      '        int bonus = 5;',
+      '        return score + bonus;',
+      '    }',
+      '}'
+    ],{
+      1:['Points','定义一个处理积分的类。'],
+      3:['AddPoints','传入当前分数，返回新的整数分数。'],
+      5:['bonus','把奖励设为 5 分。'],
+      6:['score + bonus','返回原分数加上 5 分的结果。']
+    })
+  ];
+  return {id:'demo',name:'示例代码',demo:true,data:{files,rev:'demo',published:0}};
+}
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const escapeText=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const icons={tick:"M5 12l4 4L19 6",book:"M6 4h12v17l-6-4-6 4z",done:"M2 12l5 5L18 6M12 16l2 2 8-9",copy:"M9 9h11v11H9zM15 5V3H3v12h2"};
+const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[id]+'"/></svg>';
+
+const namespace='code-reader-zh.v1';
+let key,source,lib,pages,state,lang,words,marks,version,revision='',tab='file',previous='';
+const narrow=()=>innerWidth<=1160;
+const linesPerPage=240;
+function readState(){
+ key=namespace+'.project.'+source.id;
+ state={known:[],page:'',offset:0,picks:[],notes:{},groups:[],anchors:{}};
+ try{
+   const old=source.temporary?source.session:JSON.parse(localStorage.getItem(key)||'null');
+   if(old&&Array.isArray(old.known)&&Array.isArray(old.picks)&&Array.isArray(old.groups))Object.assign(state,old);
+ }catch{$('#warning').hidden=false}
+}
+function save(){
+ if(source.temporary){source.session=state;return}
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{$('#warning').hidden=false}
+}
+let timer;
+function say(msg){$('#msg').textContent=msg;$('#msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#msg').hidden=true,2000)}
+
+function showWord(w,mix,languageName){
+ const isComment=w.startsWith('/*')||(['Python','GDScript'].includes(languageName)?w.startsWith('#'):w.startsWith('//'));
+ if(isComment||!Object.hasOwn(words,w)){
+   const cls=isComment?'comment':/^(\d|\.\d)/.test(w)?'num':/^[$@]?["'`]/.test(w)?'literal':'';
+   return cls?'<span class="'+cls+'">'+escapeText(w)+'</span>':escapeText(w)
+ }
+ const keep=mix&&state.known.includes(w);
+ return '<span data-word="'+escapeText(w)+'" class="'+lang.kind(w)+(keep?' learned':'')+'">'+escapeText(mix&&!keep?words[w]:w)+'</span>'
+}
+const code=(s,mix,languageName)=>lang.split(s,languageName).map(w=>showWord(w,mix,languageName)).join('');
+const fmtTime=stamp=>stamp?new Date(stamp).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'';
+function info(f,n,name){
+ return {name:name||f.file,loc:f.file+' L'+n,src:f.lines[n-1]?.trim()||'',note:lang.describe(f,n)[1],path:f.path,n,member:f.at.get(n)?.name||''}
+}
+function locate(anchor,f){
+ if(!f)return 0;
+ const same=n=>f.lines[n-1]?.trim()===anchor.src&&(!anchor.member||f.at.get(n)?.name===anchor.member);
+ if(same(anchor.n))return anchor.n;
+ let nearest=0;
+ for(let n=1;n<=f.lines.length;n++)if(same(n)&&(!nearest||Math.abs(n-anchor.n)<Math.abs(nearest-anchor.n)))nearest=n;
+ return nearest
+}
+function lineInfo(id){
+ const a=state.anchors[id];
+ if(!a)return {name:'旧书签',loc:id,src:'',note:'这段原文已不在当前索引内。'};
+ const f=lib.files.find(f=>f.path===a.path),n=locate(a,f);
+ return n?info(f,n,a.name):{...a,loc:a.loc+' · 旧版摘录'}
+}
+function refreshMarks(){
+ marks=new Map();
+ for(const id of new Set([...state.picks,...Object.keys(state.notes),...state.groups.flatMap(g=>g.ids)])){
+  const a=state.anchors[id];if(!a)continue;
+  const f=lib.files.find(v=>v.path===a.path),n=locate(a,f);
+  if(n)marks.set(a.path+':'+n,id)
+ }
+}
+function itemID(p,n){
+ const known=marks.get(p.src.path+':'+n);if(known)return known;
+ const id=p.src.full.id+'-'+n;
+ return Object.hasOwn(state.anchors,id)?id+'@'+version.published:id
+}
+function counts(){
+ $('#known').innerHTML=svg('done')+'已掌握 <span class="count">'+state.known.length+'</span>';
+ $('#saved').innerHTML=svg('book')+'收藏 <span class="count">'+state.picks.length+'</span>';
+ $$('[data-mark]').forEach(b=>{const on=state.picks.includes(b.dataset.mark);b.setAttribute('aria-pressed',on);b.title=on?'取消收藏':'收藏此行';b.setAttribute('aria-label',b.title+' 第 '+b.dataset.no+' 行')})
+}
+
+function closeTree(){document.body.classList.remove('drawer')}
+function openTree(){
+ document.body.classList.remove('hideRail');
+ if(narrow())document.body.classList.add('drawer');
+}
+$('#menu').onclick=()=>{if(narrow()){openTree();$('#query').focus()}else document.body.classList.toggle('hideRail')};
+$('#railClose').onclick=$('#scrim').onclick=closeTree;
+window.addEventListener('resize',()=>{if(!narrow())closeTree()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeTree();
+ if(!dialog.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openTree();$('#query').select()}
+});
+function item(p,title=p.name,desc='',n=0){
+ return '<button class="item '+(p===p.src.full?'fileitem':'')+'" data-page="'+escapeText(p.id)+'" data-line="'+n+'" aria-current="'+(p.id===state.page&&!n)+'" title="'+escapeText(p.src.path+' · '+(n||p.start))+'">'+escapeText(title)+(desc?'<small>'+escapeText(desc)+'</small>':'')+'</button>'
+}
+function results(query){
+ const matches=[],q=query.toLowerCase(),has=s=>s.toLowerCase().includes(q);
+ for(const f of lib.files)if(has(f.path)||has(f.full.name))matches.push(item(f.full,f.full.name,f.path));
+ for(const p of lib.methods)if(has(p.name+' '+p.member.name))matches.push(item(p,p.member.name,p.file+' · '+p.start));
+ let hits=0;
+ for(const f of lib.files){
+  if(!f.lower)f.lower=f.lines.map(s=>s.toLowerCase());
+  const chinese=/[\u4e00-\u9fff]/.test(q);
+  if(chinese&&!f.chinese)f.chinese=f.lines.map(s=>s.replace(/[A-Za-z_]\w*/g,w=>words[w]||w).toLowerCase());
+  for(let i=0;i<f.lower.length;i++)if(f.lower[i].includes(q)||(chinese&&f.chinese[i].includes(q))){
+    hits++;
+    if(hits<=150)matches.push(item(f.full,f.lines[i].trim().slice(0,86),f.file+' · '+(i+1),i+1))
+  }
+ }
+ return '<div class="summary">'+(matches.length?matches.length-Math.min(hits,150)+' 个条目 · '+hits+' 行匹配'+(hits>150?'（列出前 150 行）':''):'没有匹配项')+'</div>'+matches.join('')
+}
+function tree(keep=false){
+ const rail=$('#tree'),top=rail.scrollTop,q=$('#query').value.trim();
+ $('#scope').textContent=lib.files.length+' 个文件';
+ const opts=[['file','按文件'],['method','按函数']];
+ $('#tabs').innerHTML=opts.map(([id,name])=>'<button data-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+name+'</button>').join('');
+ if(q)rail.innerHTML=results(q);
+ else if(tab==='file')rail.innerHTML=lib.files.map(f=>{
+   const suffix=ext(f.file);
+   const badge={js:'JS',py:'PY',cs:'C#',ts:'TS'}[suffix]||suffix.slice(0,3).toUpperCase();
+   const label=f.label||f.file;
+   const desc=f.label?f.file:f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):f.lang;
+   return '<button class="item fileitem" data-page="'+escapeText(f.full.id)+'" aria-current="'+(pages[state.page]?.src===f)+'" title="'+escapeText(f.path)+'"><b class="'+escapeText(suffix)+'">'+escapeText(badge)+'</b><span>'+escapeText(label)+'<small>'+escapeText(desc)+'</small></span></button>';
+ }).join('')||'<p class="muted">目录中暂无可读文件。</p>';
+ else rail.innerHTML=lib.methods.map(p=>item(p,p.name===p.member.name?p.name:p.name+' · '+p.member.name,p.file+' · '+p.start)).join('')||'<div class="summary">没有识别到函数，可按文件浏览。</div>';
+ if(keep)rail.scrollTop=top;
+ else{
+   rail.scrollTop=0;
+   const sel=rail.querySelector('[aria-current=true]');
+   if(sel&&sel.getBoundingClientRect().bottom>rail.getBoundingClientRect().bottom)rail.scrollTop=sel.getBoundingClientRect().top-rail.getBoundingClientRect().top-85
+ }
+}
+$('#tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;$('#query').value='';tree()}};
+$('#query').oninput=()=>tree();
+$('#query').onkeydown=e=>{if(e.key==='Enter')$('#tree .item')?.click()};
+$('#tree').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.page)go(b.dataset.page,Number(b.dataset.line)||0)
+};
+const grid=$('#grid');
+let wordNodes=new Map(),lineNodes=new Map(),hotLines=[];
+function indexNodes(selector,attribute){
+ const groups=new Map();
+ for(const el of grid.querySelectorAll(selector)){
+  const key=el.getAttribute(attribute);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(el)
+ }
+ return groups
+}
+// Rebuild only when the displayed source changes, never on a pointer move.
+function setGrid(html){
+ grid.innerHTML=html;hotLines=[];
+ wordNodes=indexNodes('[data-word]','data-word');
+ lineNodes=indexNodes('.line','data-no');
+ counts()
+}
+function jump(n){
+ const lines=lineNodes.get(String(n));
+ if(!lines)return;
+ lines.find(el=>el.getClientRects().length)?.scrollIntoView({block:'start'});
+ lines.forEach(el=>el.classList.add('dest'))
+}
+function go(id,n=0){
+ const p=pages[id];if(!p)return;
+ const old=pages[state.page];
+ if(old&&old.src===p.src&&p===p.src.full&&old!==p)previous=old.id;
+ else if(p!==p.src.full||old?.src!==p.src)previous='';
+ state.page=id;
+ state.offset=n?Math.max(0,Math.floor((n-p.start)/linesPerPage)*linesPerPage):0;
+ if($('#query').value&&p===p.src.full)tab='file';
+ $('#query').value='';
+ closeTree();hidePop();save();tree();render();
+ window.scrollTo(0,0);if(n)jump(n)
+}
+$('#whole').onclick=()=>{
+ const p=pages[state.page];if(p!==p.src.full)go(p.src.full.id,p.start);else if(pages[previous])go(previous)
+};
+$('#symbols').onchange=e=>go(e.target.value);
+function turnPage(delta){
+ const p=pages[state.page];
+ const offset=state.offset+delta*linesPerPage;
+ if(!p||offset<0||offset>=p.lines.length)return;
+ state.offset=offset;hidePop();render();save();window.scrollTo(0,0)
+}
+$('#prevPage').onclick=()=>turnPage(-1);
+$('#nextPage').onclick=()=>turnPage(1);
+$('#modes').onclick=e=>{
+ const mode=e.target.dataset.mode;
+ if(!mode)return;
+ const visible=$$('#grid .line').find(el=>el.getClientRects().length&&el.getBoundingClientRect().bottom>100);
+ const scroll=scrollY>100,top=visible?.getBoundingClientRect().top;
+ hidePop();grid.dataset.mode=mode;
+ for(const b of $$('#modes button'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ if(scroll&&visible){
+   const row=lineNodes.get(visible.dataset.no).find(el=>el.getClientRects().length);
+   if(row)window.scrollBy(0,row.getBoundingClientRect().top-top);
+ }
+};
+$('#copyCode').onclick=async()=>{
+ const p=pages[state.page],value=p===p.src.full?p.src.text:p.lines.join('\n');
+ try{await navigator.clipboard.writeText(value);say('已复制原文')}
+ catch{
+   openPanel('复制原文','<textarea class="paste" aria-label="代码原文" readonly></textarea>');
+   const field=$('#body textarea');field.value=value;field.select();
+ }
+};
+function render(){
+ const p=pages[state.page];
+ $('#barActions').hidden=$('.source').hidden=$('#modes').hidden=!p;
+ $('#pager').hidden=!p||p.lines.length<=linesPerPage;
+ if(!p){
+  $('#topic').textContent=source.name;
+  setGrid('<div class="empty"><div><h2>未找到可读文件</h2><button class="primary" id="choose">打开代码</button></div></div>');
+  $('#choose').onclick=showSources;return
+ }
+ const f=p.src,offset=state.offset=Math.max(0,Math.min(state.offset||0,Math.floor((p.lines.length-1)/linesPerPage)*linesPerPage));
+ $('#topic').textContent=p.name;
+ $('#file').textContent=p.name===f.file?'':f.file;
+ $('#file').title=f.path;$('#lang').textContent=f.lang;
+ $('#range').textContent='第 '+(p.start+offset)+'–'+Math.min(p.end,p.start+offset+linesPerPage-1)+' 行';
+ $('#pageNo').textContent=(1+Math.floor(offset/linesPerPage))+' / '+Math.ceil(p.lines.length/linesPerPage);
+ $('#prevPage').disabled=offset===0;$('#nextPage').disabled=offset+linesPerPage>=p.lines.length;
+ $('#stamp').textContent=f.stamp?'本地更新 '+fmtTime(f.stamp):'';
+ const methods=lib.methods.filter(a=>a.src===f);
+ $('#symbols').hidden=!methods.length;
+ $('#symbols').innerHTML='<option value="" disabled selected>跳到函数</option>'+methods.map(a=>'<option value="'+escapeText(a.id)+'">'+a.start+' · '+escapeText(a.member.name)+'</option>').join('');
+ $('#whole').hidden=p===f.full&&!pages[previous];
+ $('#whole').textContent=p===f.full?'返回片段':'查看全文';
+ const indent=Math.min(24,...p.lines.filter(s=>s.trim()).slice(0,300).map(s=>s.search(/\S/)));
+ let html='';
+ {
+   const data=p.lines.slice(offset,offset+linesPerPage).map((s,i)=>{
+    const n=p.start+offset+i;
+    return {s,n,text:s.trim(),note:lang.describe(f,n)}
+   });
+   html+='<div class="sheet" style="--rows:'+(data.length+1)+'">';
+   html+=[['original','原始代码'],['mixed','中文代码'],['explain','逐行解释']].map(([type,label],j)=>{
+    let out='<section class="pane '+type+'"><div class="title"><b>0'+(j+1)+'</b><h2>'+label+'</h2></div>';
+    for(const {s,n,text,note:[short,note]} of data){
+      out+='<div class="line '+(!text?'blank':!short?'edge':'')+'" data-no="'+n+'">';
+      if(text&&j===2){
+       out+='<div class="desc">'+(short?'<code>'+code(short,false,f.lang)+'</code>':'')+escapeText(note)+'</div><button class="mark" data-no="'+n+'" data-mark="'+escapeText(itemID(p,n))+'">'+svg('book')+'</button>';
+      }else if(text){
+       const depth=Math.max(0,(s.search(/\S/)-indent)/2);
+       out+='<div class="code" style="--indent:'+depth+'">'+code(text,j===1,f.lang)+'</div>'
+      }
+      out+='</div>'
+    }
+    return out+'</section>'
+   }).join('')+'</div>';
+ }
+ setGrid(html)
+}
+function updateMixed(w){
+ const on=state.known.includes(w);
+ for(const el of wordNodes.get(w)||[]){
+  if(!el.closest('.mixed'))continue;
+  el.classList.toggle('learned',on);el.textContent=on?w:words[w]
+ }
+ counts()
+}
+function toggle(w){
+ const i=state.known.indexOf(w);
+ if(i<0)state.known.push(w);else state.known.splice(i,1);
+ save();updateMixed(w)
+}
+function entry(w,definition){
+ const on=state.known.includes(w),action=(on?'恢复中文':'标为已掌握')+' '+w;
+ return '<div class="translation"><code>'+escapeText(w)+'</code><span class="muted">→</span><strong>'+escapeText(typeof definition==='string'?definition:words[w])+'</strong><button class="tick" aria-label="'+escapeText(action)+'" title="'+escapeText(action)+'" aria-pressed="'+on+'" data-toggle="'+escapeText(w)+'">'+svg('tick')+'</button></div>'
+}
+const pop=$('#popup'),dialog=$('dialog');
+let active=[],anchor,dragging=false,phrase='',glosses=new Map();
+let hoverOwner=null,hoverCandidate=null,hoverTimer,leaveTimer,hoverX,hoverY;
+const firstHoverMs=28,switchHoverMs=8,crossingMs=110;
+function cancelHoverTimers(){
+ clearTimeout(hoverTimer);clearTimeout(leaveTimer);hoverCandidate=null;leaveTimer=null
+}
+function markMatches(on){
+ if(active.length===1)for(const el of wordNodes.get(active[0])||[])el.classList.toggle('match',on)
+}
+function hidePop(){
+ cancelHoverTimers();hoverOwner=null;pop.hidden=true;markMatches(false);active=[]
+}
+function drawPop(){
+ if(!active.length)return;
+ pop.innerHTML=(phrase?'<div class="phrase">'+escapeText(phrase)+'</div>':'')+active.map(w=>entry(w,glosses.get(w))).join('');
+ pop.hidden=false;
+ const w=pop.offsetWidth,h=pop.offsetHeight;
+ const left=hoverOwner?anchor.left+(anchor.width-w)/2:anchor.left-8;
+ pop.style.left=Math.max(6,Math.min(innerWidth-w-6,left))+'px';
+ const above=anchor.top-h-6;
+ const top=above>=6&&(hoverOwner||anchor.bottom+h+12>innerHeight)?above:anchor.bottom+6;
+ pop.style.top=Math.max(6,Math.min(innerHeight-h-6,top))+'px'
+}
+function lookup(nodes,rect,text='',owner=null){
+ hidePop();hoverOwner=owner;glosses=new Map(nodes.map(el=>[el.dataset.word,words[el.dataset.word]]));active=[...glosses.keys()];phrase=text;anchor=rect;
+ markMatches(true);
+ drawPop()
+}
+// A deliberate click or selection owns the popup until dismissed. Only mouse previews expire.
+function dismissHover(){
+ cancelHoverTimers();if(hoverOwner)hidePop()
+}
+// A diagonal move to the checkmark can clip the word next to the current one.
+function headingToTick(x,y){
+ if(y===hoverY||x===hoverX)return false;
+ const tick=pop.querySelector('.tick').getBoundingClientRect();
+ const progress=(x-hoverX)/(tick.left+tick.width/2-hoverX);
+ if(!(progress>0&&progress<1))return false;
+ const rise=tick.top+tick.height/2-hoverY;
+ return (y-hoverY)*rise>0&&Math.abs(y-hoverY-progress*rise)<5+progress*tick.height/2
+}
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||e.buttons||dragging||dialog.open||(!pop.hidden&&!hoverOwner))return;
+ if(pop.contains(e.target)){cancelHoverTimers();return}
+ const el=e.target.closest('#grid [data-word]');
+ const x=e.clientX,y=e.clientY;
+ if(el&&el===hoverOwner){hoverX=x;hoverY=y}
+ if(el===hoverCandidate&&(el||!hoverOwner||leaveTimer))return;
+ cancelHoverTimers();
+ if(el===hoverOwner)return;
+ // Give the pointer time to cross the gap between a word and its checkmark.
+ if(hoverOwner)leaveTimer=setTimeout(hidePop,300);
+ if(!el||!getSelection().isCollapsed)return;
+ hoverCandidate=el;
+ const delay=!hoverOwner?firstHoverMs:headingToTick(x,y)?crossingMs:switchHoverMs;
+ hoverTimer=setTimeout(()=>{
+  if(!el.isConnected||!el.matches(':hover')||dragging||dialog.open||!getSelection().isCollapsed)return;
+  const line=[...el.getClientRects()].find(r=>r.top<=y&&y<=r.bottom);
+  hoverX=x;hoverY=y;
+  lookup([el],line||el.getBoundingClientRect(),'',el)
+ },delay)
+});
+document.documentElement.addEventListener('pointerleave',dismissHover);
+window.addEventListener('blur',dismissHover);
+function readSelection(){
+ const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed||dialog.open)return;
+ const r=sel.getRangeAt(0),pane=r.startContainer.parentElement?.closest('.pane');
+ if(!pane||!pane.contains(r.endContainer))return;
+ const nodes=[...pane.querySelectorAll('[data-word]')].filter(el=>r.intersectsNode(el)&&
+ !(r.startContainer===el.firstChild&&r.startOffset===el.textContent.length)&&!(r.endContainer===el.firstChild&&!r.endOffset));
+ if(!nodes.length){hidePop();return}
+ let text='';
+ if(nodes.length>1||r.toString().trim().length>nodes[0].textContent.length){
+ const frag=r.cloneContents();
+ frag.querySelectorAll('[data-word]').forEach(el=>el.textContent=words[el.dataset.word]);
+ frag.querySelectorAll('.code,.desc').forEach(el=>el.append('\n'));
+ text=frag.textContent.trim();
+ }
+ lookup(nodes,r.getBoundingClientRect(),text)
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#popup,dialog'))hidePop();
+ dragging=!!e.target.closest('#grid');document.body.classList.toggle('dragging',dragging)
+});
+document.addEventListener('selectionchange',()=>{if(dragging||(!dialog.open&&getSelection().anchorNode?.parentElement?.closest('#grid')))readSelection()});
+function finishDrag(){if(dragging)readSelection();dragging=false;document.body.classList.remove('dragging')}
+document.addEventListener('pointerup',finishDrag);
+document.addEventListener('pointercancel',finishDrag);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hidePop();getSelection().removeAllRanges()}});
+window.addEventListener('resize',hidePop);window.addEventListener('scroll',hidePop);
+function highlightLines(lines){
+ if(lines===hotLines)return;
+ for(const el of hotLines)el.classList.remove('hot');
+ hotLines=lines;
+ for(const el of hotLines)el.classList.add('hot')
+}
+grid.addEventListener('pointerover',e=>{
+ const row=e.target.closest('.line');
+ if(row)highlightLines(lineNodes.get(row.dataset.no))
+});
+grid.addEventListener('pointerleave',()=>highlightLines([]));
+grid.addEventListener('click',e=>{
+ const el=e.target.closest('[data-word]'),mark=e.target.closest('[data-mark]');
+ if(el&&getSelection().isCollapsed)lookup([el],el.getBoundingClientRect());
+ if(mark){const p=pages[state.page],id=mark.dataset.mark;state.anchors[id]=info(p.src,+mark.dataset.no,p.name);pick(id)}
+});
+pop.addEventListener('mousedown',e=>e.preventDefault());
+pop.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-toggle]');if(!btn)return;
+ const w=btn.dataset.toggle;
+ getSelection().removeAllRanges();toggle(w);
+ if(active.length>1)drawPop();
+ else{hidePop();say(w+(state.known.includes(w)?' 已掌握，保留原文':' 已恢复中文'))}
+});
+
+function openPanel(name,body){
+ hidePop();$('dialog h2').textContent=name;$('#body').innerHTML=body;dialog.showModal()
+}
+$('#close').onclick=()=>dialog.close();
+dialog.onclick=e=>{
+ if(e.target!==dialog)return;
+ const b=dialog.getBoundingClientRect();
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()
+};
+function exportFile(name,obj){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)
+}
+$('#known').onclick=()=>{
+ openPanel('调整中文代码','<p class="muted">勾选后，所有片段的第二栏都保留该词原文。再次点击恢复中文。</p><div class="flex"><input id="keyword" aria-label="搜索词表" type="search" placeholder="搜索英文、中文或符号"><button id="filter">只看已掌握</button><button id="export">导出词表</button></div><div class="list"></div>');
+ let only=false;
+ function fill(){
+ const term=$('#keyword').value.trim().toLowerCase();
+ const filtered=Object.keys(words).filter(w=>(!only||state.known.includes(w))&&(w.toLowerCase().includes(term)||words[w].includes(term)));$('.list').innerHTML=filtered.slice(0,250).map(entry).join('')||'<p>没有匹配的词。</p>';if(filtered.length>250)$('.list').insertAdjacentHTML('beforeend','<p class="muted">显示前 250 条，可搜索全部 '+filtered.length+' 个词。</p>')
+ }
+ $('#keyword').oninput=fill;$('#filter').onclick=()=>{only=!only;$('#filter').textContent=only?'显示全部':'只看已掌握';fill()};
+ $('#export').onclick=()=>exportFile('已掌握词表.json',state.known.map(w=>[w,words[w]]));
+ $('.list').onclick=e=>{const b=e.target.closest('[data-toggle]');if(b){toggle(b.dataset.toggle);fill()}};
+ fill()
+};
+function pick(id){const i=state.picks.indexOf(id);if(i===-1)state.picks.push(id);else state.picks.splice(i,1);refreshMarks();save();counts()}
+function savedPanel(){
+ openPanel('收藏的代码行','<div class="flex"><input type="search" aria-label="筛选收藏" id="find" placeholder="筛选代码、解释或备注"><button id="copy">'+svg('copy')+'复制清单</button></div><div id="copyInfo" class="muted"></div><div id="compare"></div><div class="flex"><input id="groupName" aria-label="分组名称" placeholder="分组名称" maxlength="50"><button id="group"></button></div><div class="muted" id="groupMsg"></div><div id="groups"></div>');
+ const visible=()=>state.picks.filter(id=>[...Object.values(lineInfo(id)),state.notes[id]||''].join(' ').toLowerCase().includes($('#find').value.trim().toLowerCase()));
+ function fill(){
+ const ids=visible();$('#group').textContent='保存分组（'+ids.length+'）';$('#group').disabled=$('#copy').disabled=!ids.length;
+ $('#compare').innerHTML=ids.map(id=>{
+ const a=lineInfo(id);
+ return '<div class="row"><div class="flex muted"><button data-locate="'+escapeText(id)+'">'+escapeText(a.name+' · '+a.loc)+'</button>'+'<button class="end" data-remove="'+escapeText(id)+'">取消收藏</button></div><code>'+escapeText(a.src)+'</code><p>'+escapeText(a.note)+'</p><input aria-label="添加备注" data-note="'+escapeText(id)+'" placeholder="添加备注" value="'+escapeText(state.notes[id]||'')+'"></div>'
+ }).join('')||'<p class="muted">'+(state.picks.length?'没有匹配的代码行。':'点第三栏右侧的书签，收藏要对比的代码行。')+'</p>';
+ $('#groups').innerHTML=state.groups.map((g,i)=>'<div class="flex row">'+escapeText(g.name)+'<button class="end" data-load="'+i+'">载入</button></div>').join('')
+ }
+ $('#find').oninput=fill;
+ $('#compare').oninput=e=>{if(e.target.dataset.note){state.notes[e.target.dataset.note]=e.target.value;save()}};
+ $('#compare').onclick=e=>{
+   const id=e.target.dataset.locate;
+   if(id){
+    const a=state.anchors[id],file=lib.files.find(f=>f.path===a?.path),n=a&&locate(a,file);
+    if(!n){$('#copyInfo').textContent='找不到原行，已保留收藏时的摘录。';return}
+    dialog.close();go(file.full.id,n);return;
+   }
+   if(e.target.dataset.remove){pick(e.target.dataset.remove);fill()}};
+ $('#group').onclick=()=>{
+ const name=$('#groupName').value.trim(),ids=visible();
+ if(!name||state.groups.some(g=>g.name===name)){$('#groupMsg').textContent='请填写未使用的组名。';return}
+ state.groups.push({name,ids,notes:Object.fromEntries(ids.map(id=>[id,state.notes[id]||'']))});save();$('#groupName').value='';$('#groupMsg').textContent='已保存 '+name;fill()
+ };
+ $('#groups').onclick=e=>{
+ const g=state.groups[e.target.dataset.load];if(!g)return;
+ state.picks=g.ids.slice();Object.assign(state.notes,g.notes);$('#find').value='';refreshMarks();save();counts();fill();$('#groupMsg').textContent='已载入 '+g.name
+ };
+ $('#copy').onclick=async()=>{
+ const value=visible().map(id=>{const a=lineInfo(id);return '['+id+'] '+a.name+' · '+a.loc+'\n'+a.src+'\n'+a.note+'\n备注　'+(state.notes[id]||'')}).join('\n\n');
+ try{await navigator.clipboard.writeText(value);$('#copyInfo').textContent='清单已复制。'}catch{
+ $('#copyInfo').innerHTML='剪贴板受限，请手动复制下方清单。<textarea readonly></textarea>';const box=$('#copyInfo textarea');box.value=value;box.select()
+ }
+ };
+ fill()
+}
+
+$('#saved').onclick=savedPanel;
+
+
+$('#license').onclick=()=>openPanel('译读 · 非商业许可',
+ '<p>本工具采用 PolyForm Noncommercial License 1.0.0，允许为非商业目的使用、修改和分享。超出许可范围的用途需另行授权。</p>'+
+ '<p>分享时请附上许可条款或下方网址，并保留下列声明。该许可不改变你所导入代码的权利归属。</p>'+
+ '<p lang="en">Required Notice: Code Reader ZH (译读) · PolyForm Noncommercial License 1.0.0</p>'+
+ '<a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener noreferrer">https://polyformproject.org/licenses/noncommercial/1.0.0</a>');
+$('#help').onclick=()=>openPanel('使用帮助',
+ '<h3>对照阅读</h3><p>移动鼠标查看词义。点击单词或框选同一栏中的一段文字可固定译文，按 Esc 收起。手机上点按单词查词，用顶部标签切换三栏。</p>'+
+ '<h3>学会一个词</h3><p>点击绿色对号，中文栏会保留这个词的原文。在「已掌握」中可以恢复中文或导出词表。</p>'+
+ '<h3>查找和收藏</h3><p>按 Ctrl / ⌘ + K 搜索文件、函数和代码。点击第三栏的书签，随后在「收藏」里记笔记、分组或回到原行。</p>'+
+ '<h3>跟读自己的 Codex 项目</h3><p>点「打开代码 → 选择文件夹」，选中 Codex 正在修改的本地目录。显示「实时同步」后，保持页面可见即可跟读已保存的改动。粘贴的代码和静态副本不会自动更新。</p>'+
+ '<p>有疑问时，在「收藏」中写下备注并复制清单，检查内容后再粘贴给 Codex。译读不会自动发送代码。</p>');
+
+// Replace the source model in place. Keep the user's page, relative line and local notes.
+function accept(data,same=false){
+ const old=pages?.[state.page],original=old?.src;
+ let pin=0,offset=0,pos;
+ if(same&&old&&scrollY>5){
+  const row=$('#grid .line').find(el=>el.getClientRects().length&&el.getBoundingClientRect().bottom>100);
+  if(row){
+   pin=+row.dataset.no;offset=row.getBoundingClientRect().top;
+   pos=info(original,pin,old.name)
+  }
+ }
+ version=data;revision=data.rev;
+ lang=language();lang.index(data.files);words=lang.words;
+ lib=buildLibrary(data,lang.translate);pages=lib.pages;
+ if(!pages[state.page]){
+   const moved=original&&lib.files.find(f=>f.path===original.path||f.text===original.text);
+   state.page=moved?.full.id||lib.files[0]?.full.id||'';
+   state.offset=0
+ }
+ const p=pages[state.page];
+ if(!same){
+   previous='';tab=p?.member?'method':'file';$('#query').value='';closeTree();window.scrollTo(0,0)
+ }
+ $('#foot').hidden=$('#updated').hidden=!p;
+ refreshMarks();tree(same);
+ $('#projectName').textContent=source.name;
+ $('#foot').textContent=source.name+'　/　'+lib.files.length+' 个文件　·　'+lib.files.reduce((n,f)=>n+f.lines.length,0).toLocaleString('zh-CN')+' 行';
+ $('#updated').textContent=source.demo?'示例含人工注解':'本地规则释义';
+ if(!same||!old||!p||old.id!==p.id||original.text!==p.src.text||original.path!==p.src.path){
+   let line;
+   if(pos&&p){
+     line=locate(pos,p.src)||Math.min(p.end,Math.max(p.start,pin-old.start+p.start));
+     state.offset=Math.max(0,Math.floor((line-p.start)/linesPerPage)*linesPerPage);
+   }
+   hidePop();render();
+   if(line){
+    const row=lineNodes.get(String(line))?.find(el=>el.getClientRects().length);
+    if(row)window.scrollBy(0,row.getBoundingClientRect().top-offset);
+   }
+ }else counts();
+ save();
+ if(same&&old&&!p)say('原文件已移出来源。');
+ if(same&&old&&p&&old.id!==p.id)say('当前片段已变动，已切换到可用源码。')
+}
+let pending=null;
+function push(data){
+ if(data.rev===revision)return;
+ if(dragging||dialog.open){pending=data;return}
+ pending=null;accept(data,true)
+}
+function applyPending(){
+ if(pending&&!dragging&&!dialog.open)push(pending)
+}
+dialog.addEventListener('close',applyPending);
+document.addEventListener('pointerup',applyPending);
+document.addEventListener('pointercancel',applyPending);
+function status(label,live=false){
+ $('#sync').textContent=label;$('#sync').classList.toggle('live',live)
+}
+function statusPanel(){
+ const help=source.demo?'示例供试读，点击「打开代码」换成自己的文件。':source.handles?'保持页面可见并授予读取权限后，原文件保存时会自动更新。若显示待授权，请重新选择当前来源。':'正在阅读导入时的副本。要查看更新，请重新导入或选择允许持续读取的文件。';
+ const storage=source.temporary?'仅本次会话，刷新或关闭后不再保留。':'代码和阅读进度保存在当前浏览器。清除站点数据会移除记录。';
+ openPanel('源码与同步','<p>'+escapeText(source.name)+' · '+escapeText($('#sync').textContent)+'</p><p>'+help+'</p><p class="muted">'+storage+'</p>'+
+   '<p>中文代码根据本地词表生成，逐行解释使用文本规则。复杂语句请核对原文。</p>'+
+   '<div class="flex"><b>'+lib.files.length+' 个文件 · '+lib.methods.length+' 个函数</b></div><div class="statusFiles">'+
+   lib.files.slice().sort((a,b)=>b.stamp-a.stamp).slice(0,15).map(f=>'<button data-jump="'+escapeText(f.full.id)+'">'+escapeText(f.path)+'</button>').join('')+'</div>');
+ $('.statusFiles').onclick=e=>{if(e.target.dataset.jump){dialog.close();go(e.target.dataset.jump)}};
+}
+$('#sync').onclick=statusPanel;
+
+let currentGeneration=0,busy=false;
+async function poll(){
+ if(busy||!source?.handles||document.hidden)return;
+ busy=true;
+ const gen=currentGeneration;
+ try{
+   for(const handle of source.handles){
+     if(await handle.queryPermission({mode:'read'})!=='granted'){
+       if(gen===currentGeneration)status('待授权');
+       return;
+     }
+   }
+   const next=await fromHandles(source.handles,source.data);
+   if(gen!==currentGeneration)return;
+   if(next!==source.data){source.data=next;push(next);await persist(source)}
+   if(gen===currentGeneration)status('实时同步',true)
+ }catch(e){if(gen===currentGeneration)status('读取重试中')}
+ finally{busy=false}
+}
+function activate(s){
+ currentGeneration++;
+ source=s;pending=null;hidePop();if(dialog.open)dialog.close();
+ readState();
+ if(!s.temporary)try{localStorage.setItem(namespace+'.active',s.id)}catch{$('#warning').hidden=false}
+ accept(s.data);
+ status(s.demo?'离线可读':s.handles?'检查同步':s.temporary?'仅本次':'本地副本',s.demo);
+ poll();
+}
+const demo=demoSource(),available=new Map();
+let db;
+async function access(op,record){
+ if(!db)throw Error('No local database');
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('sources',op==='getAll'?'readonly':'readwrite');
+   const store=tx.objectStore('sources');
+   const req=op==='getAll'?store.getAll():store[op](record);
+   tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error)
+ })
+}
+async function persist(s){
+ available.set(s.id,s);
+ if(s.temporary)return;
+ try{await access('put',s)}catch{s.temporary=true;$('#warning').hidden=false}
+}
+function report(msg){if($('#report'))$('#report').textContent=msg;else say(msg)}
+// Tie every read to the particular dialog that initiated it. A cancelled
+// picker or a slow folder must not replace a later selection.
+let latestImport;
+function beginImport(){
+ const remember=$('#remember');
+ return latestImport={remember,temporary:!remember.checked};
+}
+function current(job){
+ return job===latestImport&&dialog.open&&job.remember.isConnected;
+}
+async function addSource(job,name,data,handles){
+ if(!current(job))return;
+ if(!data.files.length)throw Error('未找到可阅读的源码文件。');
+ const s={name,id:newId(),data,handles,temporary:job.temporary||!job.remember.checked};
+ await persist(s);
+ if(current(job)){activate(s);return}
+ available.delete(s.id);
+ if(!s.temporary&&db)await access('delete',s.id)
+}
+async function selectLocal(folder){
+ const job=beginImport();
+ try{
+  const picker=folder?window.showDirectoryPicker:window.showOpenFilePicker;
+  if(!picker){$(folder?'#localFolder':'#localFiles').click();return}
+  const handles=folder?[await window.showDirectoryPicker({mode:'read'})]:await window.showOpenFilePicker({multiple:true});
+  if(!current(job))return;
+  report('正在读取本地源码…');
+  const data=await fromHandles(handles);
+  await addSource(job,handles.map(h=>h.name).join('、'),data,handles)
+ }catch(e){if(current(job)&&e.name!=='AbortError')report(e.message+' 可改用导入副本。')}
+}
+for(const id of ['localFiles','localFolder']){
+ $('#'+id).onchange=async e=>{
+  const job=beginImport();
+  try{
+   const folder=id==='localFolder',entries=Array.from(e.target.files,file=>[file.webkitRelativePath||file.name,file]).filter(([path])=>!folder||included(path));
+   if(!entries.length)return report('未找到支持的源码文件。');
+   await addSource(job,entries[0][0].split('/')[0]+(!folder&&entries.length>1?' 等 '+entries.length+' 个文件':''),await readFiles(entries))
+  }catch(e){if(current(job))report(e.message)}finally{e.target.value=''}
+ }
+}
+function showSources(){
+ const list=[demo,...available.values()];
+ const folderHint=typeof window.showDirectoryPicker==='function'
+   ?'选择 Codex 的本地项目文件夹并授权读取。顶部显示「实时同步」后，文件保存时译读会自动更新。'
+   :'可以导入 Codex 的本地项目。当前浏览器仅支持文件夹静态副本，文件改动后请重新导入。';
+ openPanel('打开代码',
+   '<div class="flex"><button class="primary" id="selectFiles">选择文件</button><button id="selectFolder">选择文件夹</button><button id="paste">粘贴代码</button></div>'+
+   '<p class="muted" id="folderHint">'+folderHint+'</p>'+
+   '<div id="pasteBox" hidden><div class="flex"><input id="pasteName" aria-label="文件名" value="snippet.js" maxlength="120"></div><textarea class="paste" aria-label="代码文本" placeholder="粘贴代码，文件名后缀用于识别语言" spellcheck="false"></textarea><div class="flex"><button class="primary" id="loadPaste">开始阅读</button></div></div>'+
+   '<label class="preference"><input type="checkbox" id="remember" checked>在此浏览器记住新导入的代码和阅读进度</label>'+
+   '<p class="fileHelp">关闭后仅保留到本次页面关闭或刷新。支持 UTF-8，单文件 4 MB，合计 32 MB。</p>'+
+   '<details><summary>导入静态副本</summary><div class="flex"><button id="copyFiles">文件副本</button><button id="copyFolder">文件夹副本</button></div></details>'+
+   '<p id="report" role="status" class="feedback"></p><h3>切换来源</h3>'+
+   list.map(s=>'<div class="srcRow"><button class="srcName" data-source="'+escapeText(s.id)+'" aria-current="'+(s.id===source.id)+'">'+escapeText(s.name)+'<small>'+
+   (s.demo?'内置示例':s.handles?'跟随文件更新':'本地副本')+(s.temporary?' · 仅本次':'')+' · '+s.data.files.length+' 个文件</small></button>'+
+   (s.demo?'':'<button data-forget="'+escapeText(s.id)+'">移除</button>')+'</div>').join(''));
+ $('#selectFiles').onclick=()=>selectLocal(false);$('#selectFolder').onclick=()=>selectLocal(true);
+ $('#copyFiles').onclick=()=>$('#localFiles').click();$('#copyFolder').onclick=()=>$('#localFolder').click();
+ $('#paste').onclick=()=>{$('#pasteBox').hidden=false;$('.paste').focus()};
+ $('#loadPaste').onclick=async()=>{
+   const name=$('#pasteName').value.trim()||'snippet.js',s=$('.paste').value;
+   if(!s.trim())return report('请先粘贴代码。');
+   try{
+     const stamp=Date.now();
+     await addSource(beginImport(),name,{rev:newId(),published:stamp,files:[customFile(name,s,stamp)]})
+   }catch(e){report(e.message)}
+ };
+ $$('.srcName').forEach(btn=>btn.onclick=async()=>{
+    const target=list.find(s=>s.id===btn.dataset.source);
+    if(target.handles)for(const h of target.handles){
+     try{if(await h.requestPermission({mode:'read'})!=='granted')break}catch{break}
+    }
+    activate(target)
+ });
+ $$('[data-forget]').forEach(btn=>btn.onclick=async()=>{
+   const id=btn.dataset.forget;
+   if(!confirm('移除本地副本及这份代码的阅读记录？原文件不会改变。'))return;
+   try{
+     if(!available.get(id).temporary){
+       if(db)await access('delete',id);
+       localStorage.removeItem(namespace+'.project.'+id);
+     }
+     available.delete(id);
+     if(source.id===id)activate(demo);
+     showSources()
+   }catch(e){report('无法移除记录，请检查浏览器的存储权限。')}
+ });
+}
+$('#switch').onclick=$('#open').onclick=showSources;
+async function start(){
+ let id;
+ try{
+  id=localStorage.getItem(namespace+'.active');
+  db=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open(namespace+'.imports',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('sources',{keyPath:'id'});
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error)
+  });
+  for(const s of await access('getAll'))available.set(s.id,s)
+ }catch{$('#warning').hidden=false}
+ activate(available.get(id)||demo);
+ setInterval(poll,1400);document.addEventListener('visibilitychange',poll)
+}
+start();
+
+})();
+</script>
+</body>
+</html>

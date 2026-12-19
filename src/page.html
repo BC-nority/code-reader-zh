@@ -1,0 +1,74 @@
+<!doctype html>
+<!--LICENSE-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="译读，搭配 Codex 使用的离线中文代码阅读器。直接导入本地项目，授权后跟读保存的改动。三栏对照，悬停查词，熟悉的词保留原文。">
+<meta name="theme-color" content="#fff1db">
+<title>译读 · Code Reader ZH</title>
+<!--STYLES-->
+</head>
+<body>
+<noscript>请启用 JavaScript 后打开阅读器。导入的代码仅作为文本显示。</noscript>
+<div id="warning" role="alert" hidden>浏览器无法保存当前记录。关闭前请复制清单或导出词表。</div>
+<main>
+  <header>
+    <div class="identity">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" stroke="none" fill="#186652"/><path d="M6 10q8-2 14 3 6-5 14-3v20q-7-2-14 2-7-4-14-2zM20 13v19M14 16l-4 4 4 4m12-8 4 4-4 4" stroke="#fff6e6" stroke-width="1.9"/></svg>
+      <h1>译读<small>Code Reader ZH</small></h1>
+    </div>
+    <div class="flex" id="sourceTitle">
+      <button class="project" id="switch" title="切换或管理源码"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3z"/></svg><span id="projectName">示例代码</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="sync" title="查看来源与同步状态">正在打开</button>
+    </div>
+    <div class="actions">
+      <button id="known"></button>
+      <button id="saved"></button>
+      <button id="help" class="icon" aria-label="使用帮助" title="使用帮助"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg></button>
+      <button class="primary" id="open"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>打开代码</button>
+    </div>
+  </header>
+  <div class="work">
+    <div id="scrim"></div>
+    <aside id="rail" aria-label="代码目录">
+      <div id="railHead" class="flex"><strong>代码目录</strong><span class="count" id="scope"></span><button class="icon end" id="railClose" aria-label="关闭目录">✕</button></div>
+      <label id="searchBox"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="query" autocomplete="off" placeholder="搜索文件、函数或代码" aria-label="搜索全部代码"></label>
+      <div id="tabs"></div>
+      <div id="tree"></div>
+      <div class="railfoot"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v6q-1 6-8 9-7-3-8-9V6zM9 12l2 2 4-4"/></svg>仅在本机处理<span>vAPP_VERSION</span></div>
+    </aside>
+    <article>
+      <div id="toolbar">
+        <button id="menu" title="展开或收起目录" aria-label="展开或收起目录"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>目录</span></button>
+        <strong id="topic"></strong>
+        <div id="barActions" class="flex">
+          <select id="symbols" aria-label="跳到函数"></select>
+          <button id="whole">查看全文</button>
+          <button id="copyCode" title="复制当前文件或函数的原文" aria-label="复制原文"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 5V3H3v12h2"/></svg><span>复制原文</span></button>
+        </div>
+      </div>
+      <div class="source"><div class="flex"><span id="lang"></span><span id="file" class="file"></span><span id="range"></span></div><span id="stamp"></span></div>
+      <div id="modes" role="group" aria-label="切换阅读栏">
+        <button data-mode="original" aria-pressed="true">原始代码</button>
+        <button data-mode="mixed" aria-pressed="false">中文代码</button>
+        <button data-mode="explain" aria-pressed="false">逐行解释</button>
+      </div>
+      <div id="grid" data-mode="original"></div>
+      <div id="pager" class="flex" hidden><button id="prevPage">上一页</button><span id="pageNo"></span><button id="nextPage">下一页</button></div>
+      <footer><span id="foot"></span><span id="updated"></span><button id="license">非商业许可</button></footer>
+    </article>
+  </div>
+</main>
+<aside id="popup" hidden aria-label="划词翻译" aria-live="polite"></aside>
+<dialog aria-labelledby="dialogTitle">
+  <div class="flex dialoghead"><h2 id="dialogTitle"></h2><button class="icon end" id="close" aria-label="关闭">✕</button></div>
+  <div id="body"></div>
+</dialog>
+<div role="status" id="msg" hidden></div>
+<input type="file" id="localFiles" multiple hidden>
+<input type="file" id="localFolder" webkitdirectory multiple hidden>
+<!--SCRIPT-->
+</body>
+</html>

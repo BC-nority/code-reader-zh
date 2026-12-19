@@ -1,0 +1,15 @@
+{
+  "name": "code-reader-zh",
+  "version": "0.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "一边做项目，一边学编程。导入自己的 Codex 本地项目，跟读保存后的改动，三栏中英对照，熟悉的词保留原文。",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test tests/core.test.cjs",
+    "check": "node scripts/build.cjs --check && node --test tests/core.test.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "release": "python3 scripts/release.py"
+  },
+  "engines": { "node": ">=20" }
+}

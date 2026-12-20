@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    ".gitattributes", ".gitignore", "docs/check.yml.example",
+    ".gitattributes", ".gitignore", ".github/workflows/check.yml",
     "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "package.json",
     "docs/reader.png", "docs/mobile.png", "index.html",
     "src/page.html", "src/style.css", "src/demo.js", "src/language.js",

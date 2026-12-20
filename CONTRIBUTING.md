@@ -19,6 +19,8 @@
 
 先添加能体现问题的用例。运行 `node scripts/build.cjs` 更新单文件入口并提交生成的 `index.html`。执行 `node --test tests/core.test.cjs`，检查词义、文件限制、构建一致性和离线页的脚本声明。
 
+推送代码或提交合并请求后，可在 [译读自动测试](https://github.com/BC-nority/code-reader-zh/actions/workflows/check.yml) 查看构建一致性、核心测试和打包结果。维护者也可以点击 **Run workflow** 手动运行。测试只在临时环境中打包，不会发布新版本。浏览器交互仍需单独测试。
+
 浏览器回归需要额外安装 [Playwright](https://github.com/microsoft/playwright) 和 Chromium。安装在独立的开发环境中即可。也可设置 `BROWSER_PATH` 指向已有的 Chromium 或 Edge 可执行文件。
 
 ```sh
@@ -37,4 +39,4 @@ node tests/browser.cjs
 
 ## 第三方工具
 
-浏览器入口不内置外部 JavaScript 库、远程字体、图标包或翻译接口。开发时使用 [Node.js](https://github.com/nodejs/node) 和 [Python](https://github.com/python/cpython)。浏览器测试调用 Playwright。[自动测试配置示例](docs/check.yml.example) 引用 GitHub 的 [checkout](https://github.com/actions/checkout/tree/v6.0.2) 和 [setup-node](https://github.com/actions/setup-node/tree/v6.2.0)，仓库未启用自动运行。这些工具分别适用各自的许可，发布物没有打包它们的程序或源码。
+浏览器入口不内置外部 JavaScript 库、远程字体、图标包或翻译接口。开发时使用 [Node.js](https://github.com/nodejs/node) 和 [Python](https://github.com/python/cpython)。浏览器测试调用 Playwright。[自动测试配置](.github/workflows/check.yml) 引用 GitHub 的 [checkout](https://github.com/actions/checkout/tree/v6.0.2) 和 [setup-node](https://github.com/actions/setup-node/tree/v6.2.0)。这些工具分别适用各自的许可，发布物没有打包它们的程序或源码。
